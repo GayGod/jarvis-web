@@ -56,6 +56,29 @@ svg{display:block;width:100%}
 .ask input{flex:1;background:#0a0714;border:1px solid var(--line);border-radius:10px;color:var(--ink);padding:10px;font:15px Inter,sans-serif}
 .ask button{background:var(--v);border:0;color:#fff;border-radius:10px;padding:0 14px;font-weight:600}
 .foot{text-align:center;font:11px var(--mono);color:var(--mute);letter-spacing:.12em;margin-top:6px}
+.cxwrap{position:relative;margin:0 -6px;border-radius:12px;overflow:hidden;background:radial-gradient(60% 45% at 30% 35%,rgba(139,92,246,.28),transparent 70%),radial-gradient(50% 40% at 75% 70%,rgba(34,211,238,.16),transparent 70%),radial-gradient(40% 30% at 70% 20%,rgba(244,114,182,.14),transparent 70%),#05030a}
+.cxwrap svg{touch-action:manipulation}
+.cxwrap .bg circle{animation:tw 4s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.25}50%{opacity:.9}}
+.cxwrap .node{cursor:pointer;transition:opacity .25s}
+.cxwrap .lane{transition:opacity .25s,stroke .25s}
+.cxwrap text{font:10px var(--mono);letter-spacing:.04em;fill:#d9d3f5;paint-order:stroke;stroke:#05030a;stroke-width:3px;pointer-events:none}
+.cxwrap .dim{opacity:.12}
+.cxwrap .core{animation:pulse 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+.chipc{display:inline-flex;align-items:center;gap:5px;margin:6px 10px 0 0;font:11px var(--mono);letter-spacing:.08em;color:var(--mute)}
+.chipc i{width:9px;height:9px;border-radius:50%;display:inline-block;box-shadow:0 0 8px currentColor}
+.cxq{width:100%;background:#0a0714;border:1px solid var(--line);border-radius:10px;color:var(--ink);padding:10px;font:15px Inter,sans-serif;margin-bottom:8px}
+.star{display:flex;align-items:center;gap:10px;padding:8px 2px;border-top:1px solid rgba(167,139,250,.1);cursor:pointer}
+.star:first-of-type{border-top:0}
+.star i{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor}
+.star span{flex:1}.star small{font:11px var(--mono);color:var(--mute)}
+.star.sel{background:rgba(139,92,246,.12);border-radius:8px}
+.info h3{margin:0 0 6px;font-size:17px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tags b{font:600 11px var(--mono);letter-spacing:.06em;padding:3px 8px;border-radius:999px;background:#1a1330;color:var(--p)}
+.links{display:flex;flex-wrap:wrap;gap:6px}
+.links button{font:13px Inter,sans-serif;color:var(--ink);background:#140f24;border:1px solid var(--line);border-radius:8px;padding:6px 9px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -90,13 +113,18 @@ svg{display:block;width:100%}
 </section>
 
 <section data-p="cx" hidden>
-  <div class="panel"><h2>Nebula codex <span id="cxN"></span></h2><div id="cxGraph"></div><div class="picked" id="cxPick">Tap a star.</div></div>
+  <div class="panel cxp"><h2>Nebula codex <span id="cxN"></span></h2>
+    <div class="cxwrap" id="cxGraph"></div>
+    <div class="legend" id="cxLegend"></div>
+  </div>
+  <div class="panel" id="cxCard"><h2>Star <span id="cxDeg"></span></h2><div id="cxInfo"><div class="empty">Tap a star on the map or in the list.</div></div></div>
+  <div class="panel"><h2>All stars</h2><input id="cxQ" class="cxq" placeholder="Search the codex…" autocomplete="off"><div id="cxList"></div></div>
 </section>
 
 <div class="foot" id="ver">JARVIS WEB · v1</div>
 
 <script>
-const WEB_VERSION = "web-1";
+const WEB_VERSION = "web-2";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const native = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.jarvis;
@@ -170,20 +198,80 @@ function renderLab() {
   $("labNote").textContent = L.note || "No review yet.";
 }
 
-let cxPos = [];
-function drawCodex() {
-  const c = (D.hq || {}).c || {}, n = c.n || [], e = c.e || [];
-  $("cxN").textContent = n.length + " stars · " + e.length + " lanes";
-  if (!n.length) { $("cxGraph").innerHTML = `<div class="empty">Codex map arrives from the PC.</div>`; return; }
-  const W = 340, H = 340, cx = W / 2, cy = H / 2, deg = n.map((_, i) => e.filter(p => p[0] === i || p[1] === i).length);
-  const order = n.map((_, i) => i).sort((a, b) => deg[b] - deg[a]);
-  cxPos = new Array(n.length);
-  order.forEach((idx, k) => { if (k === 0) { cxPos[idx] = [cx, cy]; return; } const ring = k <= 6 ? 1 : 2, inRing = ring === 1 ? Math.min(6, n.length - 1) : n.length - 7, j = ring === 1 ? k - 1 : k - 7, a = j / Math.max(1, inRing) * Math.PI * 2 + (ring === 2 ? .3 : 0), r = ring === 1 ? 82 : 145; cxPos[idx] = [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; });
-  const lanes = e.filter(p => cxPos[p[0]] && cxPos[p[1]]).map(p => `<line x1="${cxPos[p[0]][0]}" y1="${cxPos[p[0]][1]}" x2="${cxPos[p[1]][0]}" y2="${cxPos[p[1]][1]}" stroke="rgba(167,139,250,.35)" stroke-width="1"/>`).join("");
-  const stars = n.map((t, i) => { const [x, y] = cxPos[i], r = 4 + Math.min(6, deg[i]); return `<g data-i="${i}"><circle cx="${x}" cy="${y}" r="${r + 10}" fill="transparent"/><circle cx="${x}" cy="${y}" r="${r}" fill="${/^\d{4}-\d\d-\d\d$/.test(t) ? "#22d3ee" : "#a78bfa"}" style="filter:drop-shadow(0 0 6px rgba(167,139,250,.9))"/></g>`; }).join("");
-  $("cxGraph").innerHTML = `<svg viewBox="0 0 ${W} ${H}">${lanes}${stars}</svg><div class="legend">● notes <span style="color:#22d3ee">● daily logs</span> · bigger = more links</div>`;
+/* ---------- Nebula codex star map ---------- */
+const CX = {key: "", pos: [], sel: -1, q: ""};
+const KINDS = [["log", "Daily logs", "#22d3ee"], ["business", "Business", "#a78bfa"], ["guide", "Guides", "#f472b6"], ["other", "Other", "#fbbf24"]];
+function kindOf(title, tags) { const g = String(tags || ""); if (/#log\b/.test(g) || /^\d{4}-\d\d-\d\d$/.test(title)) return "log"; if (/#(business|plan|product|marketing|support|jarvis|pod)\b/.test(g)) return "business"; if (/#guide\b/.test(g)) return "guide"; return "other"; }
+function colorOf(k) { return (KINDS.find(x => x[0] === k) || KINDS[3])[2]; }
+function rng(seed) { let x = seed || 1; return () => (x = (x * 16807) % 2147483647) / 2147483647; }
+function layout(n, e, W, H) {
+  const rnd = rng(n + e.length * 31 + 7), P = [];
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; P.push({x: W / 2 + Math.cos(a) * W * .3 + (rnd() - .5) * 20, y: H / 2 + Math.sin(a) * H * .3 + (rnd() - .5) * 20, vx: 0, vy: 0}); }
+  const k = Math.sqrt(W * H / Math.max(1, n)) * .9;
+  for (let it = 0; it < 420; it++) {
+    const t = 1 - it / 420;
+    for (let i = 0; i < n; i++) { P[i].vx = 0; P[i].vy = 0; }
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      let dx = P[i].x - P[j].x, dy = P[i].y - P[j].y, d2 = dx * dx + dy * dy || .01, d = Math.sqrt(d2), f = k * k / d2;
+      P[i].vx += dx / d * f; P[i].vy += dy / d * f; P[j].vx -= dx / d * f; P[j].vy -= dy / d * f;
+    }
+    for (const [a, b] of e) { if (!P[a] || !P[b]) continue; let dx = P[a].x - P[b].x, dy = P[a].y - P[b].y, d = Math.sqrt(dx * dx + dy * dy) || .01, f = d * d / k * .9; P[a].vx -= dx / d * f / 10; P[a].vy -= dy / d * f / 10; P[b].vx += dx / d * f / 10; P[b].vy += dy / d * f / 10; }
+    for (let i = 0; i < n; i++) {
+      P[i].vx += (W / 2 - P[i].x) * .012; P[i].vy += (H / 2 - P[i].y) * .012;
+      const m = Math.sqrt(P[i].vx * P[i].vx + P[i].vy * P[i].vy) || 1, step = Math.min(m, 14 * t + 1);
+      P[i].x += P[i].vx / m * step; P[i].y += P[i].vy / m * step;
+      P[i].x = Math.max(26, Math.min(W - 26, P[i].x)); P[i].y = Math.max(22, Math.min(H - 22, P[i].y));
+    }
+  }
+  const xs = P.map(p => p.x), ys = P.map(p => p.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), px = 34, py = 30;
+  return P.map(p => [px + (x1 > x0 ? (p.x - x0) / (x1 - x0) : .5) * (W - px * 2), py + (y1 > y0 ? (p.y - y0) / (y1 - y0) : .5) * (H - py * 2)]);
 }
-$("cxGraph").addEventListener("click", e => { const g = e.target.closest("g[data-i]"); if (!g) return; const n = ((D.hq || {}).c || {}).n || []; $("cxPick").textContent = "★ " + (n[+g.dataset.i] || ""); send({type: "haptic"}); });
+function shortT(t, n) { t = String(t); return t.length > n ? t.slice(0, n - 1) + "…" : t; }
+function cxData() { const c = (D.hq || {}).c || {}; return {n: c.n || [], e: (c.e || []).filter(p => Array.isArray(p) && p.length === 2), g: c.g || []}; }
+function drawCodex() {
+  const {n, e, g} = cxData();
+  $("cxN").textContent = n.length + " stars · " + e.length + " lanes";
+  if (!n.length) { $("cxGraph").innerHTML = `<div class="empty" style="padding:30px 14px">Codex map arrives from the PC.</div>`; $("cxList").innerHTML = ""; $("cxLegend").innerHTML = ""; return; }
+  const W = 360, H = 430, key = n.join("|") + "#" + e.length;
+  if (CX.key !== key) { CX.key = key; CX.pos = layout(n.length, e, W, H); if (CX.sel >= n.length) CX.sel = -1; }
+  const deg = n.map((_, i) => e.filter(p => p[0] === i || p[1] === i).length), kinds = n.map((t, i) => kindOf(t, g[i]));
+  const nb = new Set(); if (CX.sel >= 0) e.forEach(([a, b]) => { if (a === CX.sel) nb.add(b); if (b === CX.sel) nb.add(a); });
+  const on = i => CX.sel < 0 || i === CX.sel || nb.has(i);
+  const rnd = rng(42); let bg = ""; for (let i = 0; i < 70; i++) bg += `<circle cx="${(rnd() * W).toFixed(1)}" cy="${(rnd() * H).toFixed(1)}" r="${(rnd() * 1.1 + .3).toFixed(2)}" fill="#fff" style="animation-delay:${(rnd() * 4).toFixed(2)}s"/>`;
+  const lanes = e.map(([a, b]) => { const p = CX.pos[a], q = CX.pos[b]; if (!p || !q) return ""; const hot = CX.sel >= 0 && (a === CX.sel || b === CX.sel); return `<line class="lane ${CX.sel >= 0 && !hot ? "dim" : ""}" x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}" stroke="${hot ? colorOf(kinds[CX.sel]) : "rgba(167,139,250,.38)"}" stroke-width="${hot ? 1.8 : 1}"/>`; }).join("");
+  const maxDeg = Math.max(...deg, 1);
+  const want = n.map((_, i) => i === CX.sel ? 3 : nb.has(i) ? 2 : (CX.sel < 0 && deg[i] >= Math.max(2, maxDeg * .4)) ? 1 : 0);
+  const boxes = [], labelAt = {};
+  n.map((_, i) => i).filter(i => want[i]).sort((a, b) => want[b] - want[a] || deg[b] - deg[a]).forEach(i => {
+    const [x, y] = CX.pos[i], r = 3.5 + 6 * Math.sqrt(deg[i] / maxDeg), txt = shortT(n[i], i === CX.sel ? 28 : 18), w = txt.length * 6.1 + 4, h = 13;
+    const tries = [[x + r + 5, y - h / 2, "start"], [x - r - 5 - w, y - h / 2, "end"], [x - w / 2, y - r - 4 - h, "middle"], [x - w / 2, y + r + 4, "middle"]];
+    for (const [bx, by, anchor] of tries) {
+      if (bx < 2 || bx + w > W - 2 || by < 2 || by + h > H - 2) continue;
+      if (boxes.some(b => bx < b[0] + b[2] && bx + w > b[0] && by < b[1] + b[3] && by + h > b[1])) continue;
+      boxes.push([bx, by, w, h]); labelAt[i] = {txt, anchor, x: anchor === "start" ? bx : anchor === "end" ? bx + w : bx + w / 2, y: by + h - 3}; break;
+    }
+  });
+  const nodes = n.map((t, i) => { const [x, y] = CX.pos[i], r = 3.5 + 6 * Math.sqrt(deg[i] / maxDeg), col = colorOf(kinds[i]);
+    const L = labelAt[i], lab = L ? `<text x="${L.x.toFixed(1)}" y="${L.y.toFixed(1)}" text-anchor="${L.anchor}" ${i === CX.sel ? 'style="fill:#fff;font-weight:700"' : ""}>${esc(L.txt)}</text>` : "";
+    return `<g class="node ${on(i) ? "" : "dim"}" data-i="${i}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r + 12}" fill="transparent"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r * 2.4).toFixed(1)}" fill="${col}" opacity=".14"/><circle class="${i === CX.sel || (CX.sel < 0 && deg[i] === maxDeg) ? "core" : ""}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${col}" style="filter:drop-shadow(0 0 ${(3 + r).toFixed(0)}px ${col})"/>${i === CX.sel ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r + 6).toFixed(1)}" fill="none" stroke="#fff" stroke-opacity=".7" stroke-dasharray="3 4"/>` : ""}${lab}</g>`; }).join("");
+  $("cxGraph").innerHTML = `<svg viewBox="0 0 ${W} ${H}"><g class="bg">${bg}</g>${lanes}${nodes}</svg>`;
+  $("cxLegend").innerHTML = KINDS.map(([k, label, col]) => { const c = kinds.filter(x => x === k).length; return c ? `<span class="chipc"><i style="background:${col};color:${col}"></i>${label} ${c}</span>` : ""; }).join("") + `<span class="chipc">· bigger = more links · tap empty space to reset</span>`;
+  // info card
+  if (CX.sel >= 0) {
+    const i = CX.sel, tags = String(g[i] || "").split(/\s+/).filter(Boolean), links = [...nb].sort((a, b) => deg[b] - deg[a]);
+    $("cxDeg").textContent = deg[i] + " link" + (deg[i] === 1 ? "" : "s");
+    $("cxInfo").innerHTML = `<div class="info"><h3 style="color:${colorOf(kinds[i])}">★ ${esc(n[i])}</h3>${tags.length ? `<div class="tags">${tags.map(t => `<b>${esc(t)}</b>`).join("")}</div>` : ""}${links.length ? `<div class="links">${links.map(j => `<button data-j="${j}">${esc(shortT(n[j], 34))}</button>`).join("")}</div>` : `<div class="empty">No links yet: a dark star.</div>`}</div>`;
+  } else { $("cxDeg").textContent = ""; $("cxInfo").innerHTML = `<div class="empty">Tap a star on the map or in the list.</div>`; }
+  // list
+  const q = CX.q.toLowerCase();
+  const order = n.map((t, i) => i).filter(i => !q || n[i].toLowerCase().includes(q) || String(g[i] || "").toLowerCase().includes(q)).sort((a, b) => (kinds[a] === "log") - (kinds[b] === "log") || deg[b] - deg[a] || n[a].localeCompare(n[b]));
+  $("cxList").innerHTML = order.length ? order.map(i => `<div class="star ${i === CX.sel ? "sel" : ""}" data-j="${i}"><i style="background:${colorOf(kinds[i])};color:${colorOf(kinds[i])}"></i><span>${esc(n[i])}</span><small>${deg[i]} ↔</small></div>`).join("") : `<div class="empty">No stars match.</div>`;
+}
+function pick(i) { CX.sel = CX.sel === i ? -1 : i; drawCodex(); send({type: "haptic"}); }
+$("cxGraph").addEventListener("click", e => { const g = e.target.closest("g[data-i]"); if (g) pick(+g.dataset.i); else if (CX.sel >= 0) { CX.sel = -1; drawCodex(); } });
+$("cxInfo").addEventListener("click", e => { const b = e.target.closest("button[data-j]"); if (b) pick(+b.dataset.j); });
+$("cxList").addEventListener("click", e => { const r = e.target.closest("[data-j]"); if (!r) return; pick(+r.dataset.j); $("cxGraph").scrollIntoView({behavior: "smooth", block: "start"}); });
+$("cxQ").addEventListener("input", () => { CX.q = $("cxQ").value.trim(); drawCodex(); });
 
 /* The iOS app calls this with the latest data. */
 window.jarvisUpdate = function (payload) {
