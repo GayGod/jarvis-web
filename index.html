@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<title>Jarvis HQ</title>
+<meta name="description" content="Jarvis phone screens. The Jarvis iOS app feeds this page its data; nothing secret lives here.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Share+Tech+Mono&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#06040b;--panel:#0d0918;--line:rgba(167,139,250,.22);--ink:#ece8ff;--mute:#8f86ad;--p:#a78bfa;--v:#8b5cf6;--pink:#f472b6;--cyan:#22d3ee;--warn:#fbbf24;--ok:#34d399;--bad:#fb7185;--mono:"Share Tech Mono",ui-monospace,monospace;--disp:"Orbitron","Inter",sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif}
+body{padding:calc(env(safe-area-inset-top) + 8px) 14px calc(env(safe-area-inset-bottom) + 24px);background:radial-gradient(120% 60% at 50% -10%,rgba(139,92,246,.18),transparent 60%),var(--bg);min-height:100vh}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.top h1{font:800 17px var(--disp);letter-spacing:.18em;margin:0;text-shadow:0 0 14px rgba(139,92,246,.8)}
+.chip{font:12px var(--mono);letter-spacing:.12em;padding:4px 8px;border:1px solid var(--line);border-radius:999px;color:var(--mute);white-space:nowrap}
+.chip.live{color:var(--ok);border-color:rgba(52,211,153,.4)}.chip.old{color:var(--pink);border-color:rgba(244,114,182,.45)}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 12px;position:sticky;top:0;z-index:5;padding:6px 0;background:linear-gradient(var(--bg) 70%,transparent)}
+.tabs button{font:600 12px var(--mono);letter-spacing:.14em;color:var(--mute);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 0;position:relative}
+.tabs button[aria-selected=true]{color:#fff;border-color:var(--p);box-shadow:0 0 14px rgba(139,92,246,.45) inset}
+.tabs .dot{position:absolute;top:4px;right:6px;min-width:16px;height:16px;border-radius:8px;background:var(--pink);color:#fff;font-size:10px;line-height:16px;padding:0 4px}
+.panel{background:linear-gradient(180deg,rgba(139,92,246,.07),transparent 40%),var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px;position:relative}
+.panel h2{font:600 12px var(--mono);letter-spacing:.2em;color:var(--p);margin:0 0 10px;text-transform:uppercase;display:flex;justify-content:space-between}
+.panel h2 span{color:var(--mute)}
+.vitals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.v{border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}
+.v b{display:block;font:800 20px var(--disp);color:#fff}
+.v small{font:11px var(--mono);letter-spacing:.1em;color:var(--mute)}
+.focus{border-color:rgba(251,191,36,.45);background:rgba(251,191,36,.06)}
+.focus p{margin:0;color:var(--warn)}
+.brief h3{margin:0 0 6px;font-size:17px}
+.brief p{margin:0 0 8px;color:#d6d0ee}
+.sec h4{margin:10px 0 4px;font:12px var(--mono);letter-spacing:.14em;color:var(--p);text-transform:uppercase}
+ul{margin:0;padding-left:18px}li{margin:3px 0}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid rgba(167,139,250,.1)}
+.row:first-of-type{border-top:0}
+.badge{font:11px var(--mono);letter-spacing:.08em;padding:2px 7px;border-radius:6px;background:#1f1733;color:var(--p);white-space:nowrap}
+.badge.you{background:#3b1846;color:var(--warn)}.badge.running,.badge.now{color:var(--pink)}
+.empty{color:var(--mute);font-size:14px}
+.appr{border:1px solid rgba(244,114,182,.4);background:rgba(244,114,182,.06);border-radius:12px;padding:12px;margin-bottom:10px}
+.appr b{display:block;font-size:16px;margin-bottom:10px}
+.btns{display:flex;gap:8px}
+.btns button{flex:1;font:600 14px Inter,sans-serif;padding:11px;border-radius:10px;border:1px solid var(--line);background:#140f24;color:var(--ink)}
+.btns .yes{background:var(--v);border-color:var(--v);color:#fff}
+.btns button:disabled{opacity:.5}
+.strat{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:8px 0;border-top:1px solid rgba(167,139,250,.1)}
+.strat:first-of-type{border-top:0}
+.strat .n{font-weight:600}.strat .r{font:800 16px var(--disp)}.up{color:var(--ok)}.down{color:var(--bad)}
+.strat small{grid-column:1/-1;color:var(--mute);font:12px var(--mono)}
+svg{display:block;width:100%}
+.note{color:#d6d0ee;font-size:14px}
+.legend{font:11px var(--mono);color:var(--mute);margin-top:6px}
+.picked{margin-top:8px;font:13px var(--mono);color:var(--cyan);min-height:18px}
+.ask{display:flex;gap:8px;margin-top:4px}
+.ask input{flex:1;background:#0a0714;border:1px solid var(--line);border-radius:10px;color:var(--ink);padding:10px;font:15px Inter,sans-serif}
+.ask button{background:var(--v);border:0;color:#fff;border-radius:10px;padding:0 14px;font-weight:600}
+.foot{text-align:center;font:11px var(--mono);color:var(--mute);letter-spacing:.12em;margin-top:6px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="top"><h1>J.A.R.V.I.S. HQ</h1><span class="chip" id="sync">WAITING</span></div>
+<nav class="tabs" role="tablist">
+  <button role="tab" data-t="hq" aria-selected="true">HQ</button>
+  <button role="tab" data-t="ok">OK<span class="dot" id="okDot" hidden></span></button>
+  <button role="tab" data-t="lab">LAB</button>
+  <button role="tab" data-t="cx">CODEX</button>
+</nav>
+
+<section data-p="hq">
+  <div class="panel focus" id="focusP" hidden><h2>Today's focus</h2><p id="focus"></p></div>
+  <div class="panel"><h2>Vitals <span id="mAge"></span></h2><div class="vitals" id="vitals"></div></div>
+  <div class="panel brief"><h2>Briefing <span id="bKind"></span></h2><div id="brief"><div class="empty">No briefing yet.</div></div></div>
+  <div class="panel"><h2>Ops <span id="opsN"></span></h2><div id="tasks"></div></div>
+  <div class="panel"><h2>Jarvis queue</h2><div id="queue"></div></div>
+  <div class="panel"><h2>Quick ask</h2><form class="ask" id="askF"><input id="askQ" placeholder="Ask Jarvis something…" autocomplete="off"><button>Send</button></form></div>
+</section>
+
+<section data-p="ok" hidden>
+  <div class="panel"><h2>Needs your OK</h2><div id="apprs"></div>
+  <div class="legend">Approve and Jarvis starts a Claude run that does it right away. Decline drops it.</div></div>
+</section>
+
+<section data-p="lab" hidden>
+  <div class="panel"><h2>Paper lab <span id="labEng"></span></h2><div id="labChart"></div><div id="strats"></div></div>
+  <div class="panel"><h2>Backtest</h2><div id="bt"></div></div>
+  <div class="panel"><h2>What the lab learned</h2><div class="note" id="labNote">No review yet.</div></div>
+  <div class="foot">SIMULATED $10 POTS · NOT REAL MONEY · NOT ADVICE</div>
+</section>
+
+<section data-p="cx" hidden>
+  <div class="panel"><h2>Nebula codex <span id="cxN"></span></h2><div id="cxGraph"></div><div class="picked" id="cxPick">Tap a star.</div></div>
+</section>
+
+<div class="foot" id="ver">JARVIS WEB · v1</div>
+
+<script>
+const WEB_VERSION = "web-1";
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const native = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.jarvis;
+const D = {hq: null, lab: null, age: "WAIT", fresh: false, link: false};
+let tab = "hq";
+try { tab = localStorage.getItem("jw.tab") || "hq"; } catch {}
+
+function send(msg) { if (native) native.postMessage(msg); else console.log("[jarvis] would send", msg); }
+function money(n) { return Number.isFinite(n) ? "$" + (Math.round(n * 100) / 100).toLocaleString(undefined, {minimumFractionDigits: n % 1 ? 2 : 0}) : "--"; }
+function num(n) { return Number.isFinite(n) ? String(n) : "--"; }
+function ago(ms) { if (!ms) return ""; const s = (Date.now() - ms) / 1000; if (s < 90) return "now"; if (s < 5400) return Math.round(s / 60) + "m ago"; if (s < 172800) return Math.round(s / 3600) + "h ago"; return Math.round(s / 86400) + "d ago"; }
+
+function setTab(t) {
+  tab = t; try { localStorage.setItem("jw.tab", t); } catch {}
+  document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.t === t)));
+  document.querySelectorAll("section[data-p]").forEach(s => s.hidden = s.dataset.p !== t);
+  if (t === "cx") drawCodex();
+  send({type: "haptic"});
+}
+document.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b) setTab(b.dataset.t); });
+
+function render() {
+  const h = D.hq || {}, m = h.m || {};
+  const chip = $("sync"); chip.textContent = D.age === "WAIT" ? "WAITING FOR PC" : D.age; chip.className = "chip " + (D.fresh ? "live" : "old");
+  const vit = [["REVENUE", money(m.revenue)], ["SALES", num(m.sales)], ["PRODUCTS", num(m.products_live)], ["PINS LIVE", num(m.pins_live)], ["SCHEDULED", num(m.pins_scheduled)], ["FOLLOWERS", num(m.followers)]];
+  $("vitals").innerHTML = vit.map(([k, v]) => `<div class="v"><b>${esc(v)}</b><small>${k}</small></div>`).join("");
+  $("mAge").textContent = m.updated ? ago(m.updated) : "";
+  const f = h.f; $("focusP").hidden = !(f && f.text); if (f && f.text) $("focus").textContent = (f.done ? "✓ Done: " : "") + f.text;
+  const b = h.b;
+  if (b && (b.title || b.summary)) {
+    $("bKind").textContent = (b.kind || "") + (b.created ? " · " + ago(b.created) : "");
+    $("brief").innerHTML = `<h3>${esc(b.title)}</h3><p>${esc(b.summary)}</p>` + (b.sections || []).map(s => `<div class="sec"><h4>${esc(s.h)}</h4><ul>${(s.items || []).map(i => `<li>${esc(i)}</li>`).join("")}</ul></div>`).join("");
+  }
+  const tasks = (h.tasks || []).filter(t => t.status !== "done");
+  $("opsN").textContent = tasks.length + " open";
+  $("tasks").innerHTML = tasks.length ? tasks.map(t => `<div class="row"><span>${esc(t.title)}${t.due ? ` <small style="color:var(--mute)">· ${esc(t.due)}</small>` : ""}</span><span class="badge ${t.owner === "you" ? "you" : ""}">${t.owner === "you" ? "YOU" : "JARVIS"}</span></div>`).join("") : `<div class="empty">All clear.</div>`;
+  const q = h.q || [];
+  $("queue").innerHTML = q.length ? q.map(r => `<div class="row"><span>${esc(r.text)}</span><span class="badge ${esc(r.status)}">${esc(String(r.status || "").replace("needs_you", "needs you").toUpperCase())}</span></div>`).join("") : `<div class="empty">Queue's clear.</div>`;
+  const ap = h.ap || [];
+  $("okDot").hidden = !ap.length; $("okDot").textContent = ap.length;
+  $("apprs").innerHTML = ap.length ? ap.map(a => `<div class="appr"><b>${esc(a.t)}</b><div class="btns"><button class="yes" data-id="${esc(a.id)}" data-yes="1">Approve</button><button data-id="${esc(a.id)}" data-yes="">Decline</button></div></div>`).join("") : `<div class="empty">Nothing waiting on you.</div>`;
+  renderLab();
+  if (tab === "cx") drawCodex();
+}
+$("apprs").addEventListener("click", e => {
+  const b = e.target.closest("button[data-id]"); if (!b) return;
+  const a = ((D.hq || {}).ap || []).find(x => x.id === b.dataset.id); if (!a) return;
+  b.parentElement.querySelectorAll("button").forEach(x => x.disabled = true);
+  b.textContent = b.dataset.yes ? "Approving…" : "Declining…";
+  send({type: "ask", text: (b.dataset.yes ? "Yes, approve" : "No, decline") + " the approval with id " + a.id + " (\"" + a.t + "\"). Use your hq tool with that exact id."});
+});
+$("askF").addEventListener("submit", e => { e.preventDefault(); const t = $("askQ").value.trim(); if (!t) return; send({type: "ask", text: t}); $("askQ").value = ""; $("askQ").blur(); });
+
+function spark(lines) {
+  const all = Object.values(lines).flat().concat([10]); if (all.length < 3) return "";
+  const lo = Math.min(...all), hi = Math.max(...all), W = 320, H = 110, pad = 6;
+  const y = v => H - pad - (v - lo) / ((hi - lo) || 1) * (H - pad * 2);
+  const col = {trend: "#a78bfa", dip: "#22d3ee", hold: "#f472b6"};
+  const paths = Object.entries(lines).map(([k, c]) => c.length > 1 ? `<path d="${c.map((v, i) => (i ? "L" : "M") + (pad + i / (c.length - 1) * (W - pad * 2)).toFixed(1) + " " + y(v).toFixed(1)).join(" ")}" fill="none" stroke="${col[k] || "#ece8ff"}" stroke-width="2"/>` : "").join("");
+  return `<svg viewBox="0 0 ${W} ${H}"><line x1="0" x2="${W}" y1="${y(10)}" y2="${y(10)}" stroke="rgba(236,232,255,.25)" stroke-dasharray="3 5"/>${paths}</svg><div class="legend"><span style="color:#a78bfa">— TREND</span> <span style="color:#22d3ee">— DIP</span> <span style="color:#f472b6">— HOLD</span> · dashed = $10 start</div>`;
+}
+function renderLab() {
+  const L = D.lab; if (!L) { $("strats").innerHTML = `<div class="empty">Lab data arrives from the PC.</div>`; return; }
+  $("labEng").textContent = (L.engine || "") + (L.open === false ? " · market closed" : "");
+  const s = L.s || {}, lines = {};
+  Object.entries(s).forEach(([k, v]) => { if (Array.isArray(v.c)) lines[k] = v.c; });
+  $("labChart").innerHTML = spark(lines);
+  $("strats").innerHTML = Object.entries(s).map(([k, v]) => `<div class="strat"><span class="n">${esc(v.n || k)}</span><span class="r ${v.ret >= 0 ? "up" : "down"}">${v.ret >= 0 ? "+" : ""}${Number(v.ret || 0).toFixed(1)}%</span><small>$${Number(v.eq || 10).toFixed(2)} · ${v.tr || 0} trades · ${esc(v.p || "")}${(v.h || []).length ? " · holding " + esc(v.h.join(", ")) : ""}</small></div>`).join("");
+  const bt = L.bt || {};
+  $("bt").innerHTML = Object.keys(bt).length ? Object.entries(bt).map(([k, v]) => `<div class="row"><span>${esc((s[k] && s[k].n) || k)}</span><span class="${v.ret >= 0 ? "up" : "down"}">${v.ret >= 0 ? "+" : ""}${Number(v.ret || 0).toFixed(1)}% · max dip ${Number(v.maxDrawdown || 0).toFixed(1)}%</span></div>`).join("") : `<div class="empty">No backtest yet.</div>`;
+  $("labNote").textContent = L.note || "No review yet.";
+}
+
+let cxPos = [];
+function drawCodex() {
+  const c = (D.hq || {}).c || {}, n = c.n || [], e = c.e || [];
+  $("cxN").textContent = n.length + " stars · " + e.length + " lanes";
+  if (!n.length) { $("cxGraph").innerHTML = `<div class="empty">Codex map arrives from the PC.</div>`; return; }
+  const W = 340, H = 340, cx = W / 2, cy = H / 2, deg = n.map((_, i) => e.filter(p => p[0] === i || p[1] === i).length);
+  const order = n.map((_, i) => i).sort((a, b) => deg[b] - deg[a]);
+  cxPos = new Array(n.length);
+  order.forEach((idx, k) => { if (k === 0) { cxPos[idx] = [cx, cy]; return; } const ring = k <= 6 ? 1 : 2, inRing = ring === 1 ? Math.min(6, n.length - 1) : n.length - 7, j = ring === 1 ? k - 1 : k - 7, a = j / Math.max(1, inRing) * Math.PI * 2 + (ring === 2 ? .3 : 0), r = ring === 1 ? 82 : 145; cxPos[idx] = [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; });
+  const lanes = e.filter(p => cxPos[p[0]] && cxPos[p[1]]).map(p => `<line x1="${cxPos[p[0]][0]}" y1="${cxPos[p[0]][1]}" x2="${cxPos[p[1]][0]}" y2="${cxPos[p[1]][1]}" stroke="rgba(167,139,250,.35)" stroke-width="1"/>`).join("");
+  const stars = n.map((t, i) => { const [x, y] = cxPos[i], r = 4 + Math.min(6, deg[i]); return `<g data-i="${i}"><circle cx="${x}" cy="${y}" r="${r + 10}" fill="transparent"/><circle cx="${x}" cy="${y}" r="${r}" fill="${/^\d{4}-\d\d-\d\d$/.test(t) ? "#22d3ee" : "#a78bfa"}" style="filter:drop-shadow(0 0 6px rgba(167,139,250,.9))"/></g>`; }).join("");
+  $("cxGraph").innerHTML = `<svg viewBox="0 0 ${W} ${H}">${lanes}${stars}</svg><div class="legend">● notes <span style="color:#22d3ee">● daily logs</span> · bigger = more links</div>`;
+}
+$("cxGraph").addEventListener("click", e => { const g = e.target.closest("g[data-i]"); if (!g) return; const n = ((D.hq || {}).c || {}).n || []; $("cxPick").textContent = "★ " + (n[+g.dataset.i] || ""); send({type: "haptic"}); });
+
+/* The iOS app calls this with the latest data. */
+window.jarvisUpdate = function (payload) {
+  try {
+    const p = typeof payload === "string" ? JSON.parse(payload) : payload || {};
+    if (p.hq) D.hq = p.hq; if (p.lab) D.lab = p.lab;
+    if (p.age) D.age = p.age; D.fresh = !!p.fresh; D.link = !!p.link;
+    render();
+  } catch (err) { console.log("[jarvis] bad payload", err); }
+};
+
+$("ver").textContent = "JARVIS WEB · " + WEB_VERSION + (native ? "" : " · PREVIEW (sample data)");
+setTab(tab);
+render();
+send({type: "ready", version: WEB_VERSION});
+if (!native) {
+  const now = Date.now();
+  window.jarvisUpdate({age: "PREVIEW", fresh: true, hq: {m: {revenue: 0, sales: 0, products_live: 1, pins_live: 1, pins_scheduled: 4, followers: 0, updated: now - 3600e3}, f: {text: "Sample focus: sideload the new Jarvis app", done: false}, b: {kind: "morning", title: "Sample briefing", summary: "This is sample data so the page can be previewed in a normal browser.", created: now - 7200e3, sections: [{h: "Today's plan", items: ["Pin 2 goes live at noon", "Sideload the new app"]}]}, tasks: [{title: "Sample task for you", owner: "you", status: "todo", due: "Sun"}, {title: "Sample Jarvis task", owner: "jarvis", status: "todo"}], q: [{text: "Sample queued job", status: "queued"}], ap: [{id: "demo1", t: "Sample: launch the Nail Tech tracker at $9.99"}], c: {n: ["Headless Business Plan", "Product 1", "Pinterest Plan", "Jarvis HQ", "2026-12-04", "Support Replies"], e: [[0, 1], [0, 2], [0, 3], [3, 4], [1, 5]]}}, lab: {engine: "running", open: true, s: {trend: {n: "Trend rider", eq: 9.6, ret: -4, tr: 12, p: "fast:9,slow:21", h: [], c: [10, 9.9, 10.1, 9.8, 9.6]}, dip: {n: "Dip buyer", eq: 10.3, ret: 3, tr: 6, p: "low:30,high:55", h: [], c: [10, 10.1, 10.2, 10.25, 10.3]}, hold: {n: "Benchmark", eq: 9.9, ret: -1, tr: 0, p: "SPY", h: ["SPY"], c: [10, 9.95, 10, 9.92, 9.9]}}, bt: {dip: {ret: 3.4, maxDrawdown: 16.4}, trend: {ret: -11.6, maxDrawdown: 19}}, note: "Sample note."}});
+}
+</script>
+</body>
+</html>
