@@ -58,6 +58,13 @@ svg{display:block;width:100%}
 .foot{text-align:center;font:11px var(--mono);color:var(--mute);letter-spacing:.12em;margin-top:6px}
 .cxwrap{position:relative;margin:0 -6px;border-radius:12px;overflow:hidden;background:radial-gradient(60% 45% at 30% 35%,rgba(139,92,246,.28),transparent 70%),radial-gradient(50% 40% at 75% 70%,rgba(34,211,238,.16),transparent 70%),radial-gradient(40% 30% at 70% 20%,rgba(244,114,182,.14),transparent 70%),#05030a}
 .cxwrap svg{touch-action:manipulation}
+.gxwrap{position:relative;height:440px;margin:0 -6px;border-radius:12px;overflow:hidden;background:radial-gradient(70% 60% at 50% 55%,rgba(36,24,80,.6),#05030a)}
+.gxwrap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.gxbtns{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:6px}
+.gxbtns button{width:34px;height:34px;border-radius:9px;border:1px solid rgba(167,139,250,.4);background:rgba(16,12,30,.85);color:#ece8ff;font:600 16px var(--mono)}
+.cxmode{display:inline-flex;gap:2px;border:1px solid rgba(167,139,250,.35);border-radius:9px;padding:2px;margin-left:auto}
+.cxmode button{border:0;background:transparent;color:#9b94b4;font:600 11px var(--mono);letter-spacing:.06em;padding:4px 9px;border-radius:7px}
+.cxmode button[aria-pressed=true]{background:#2a1d4d;color:#ece8ff}
 .cxwrap .bg circle{animation:tw 4s ease-in-out infinite}
 @keyframes tw{0%,100%{opacity:.25}50%{opacity:.9}}
 .cxwrap .node{cursor:pointer;transition:opacity .25s}
@@ -114,6 +121,8 @@ svg{display:block;width:100%}
 
 <section data-p="cx" hidden>
   <div class="panel cxp"><h2>Nebula codex <span id="cxN"></span></h2>
+    <div style="display:flex;margin:-4px 0 8px"><div class="cxmode" id="cxMode"><button data-v="galaxy" aria-pressed="true">GALAXY</button><button data-v="map" aria-pressed="false">MAP</button></div></div>
+    <div class="gxwrap" id="gxHost"><canvas id="gxCv" aria-label="3D codex galaxy: drag to orbit, pinch to fly, tap a star"></canvas><div class="gxbtns"><button data-gz="in" aria-label="Fly in">+</button><button data-gz="out" aria-label="Fly out">−</button><button data-gz="fit" aria-label="Whole galaxy">◎</button></div></div>
     <div class="cxwrap" id="cxGraph"></div>
     <div class="legend" id="cxLegend"></div>
   </div>
@@ -124,7 +133,7 @@ svg{display:block;width:100%}
 <div class="foot" id="ver">JARVIS WEB · v1</div>
 
 <script>
-const WEB_VERSION = "web-2";
+const WEB_VERSION = "web-3";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const native = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.jarvis;
@@ -199,7 +208,8 @@ function renderLab() {
 }
 
 /* ---------- Nebula codex star map ---------- */
-const CX = {key: "", pos: [], sel: -1, q: ""};
+const CX = {key: "", pos: [], sel: -1, q: "", view: "galaxy", gkey: ""};
+try { CX.view = localStorage.getItem("jw.cxview") || "galaxy"; } catch {}
 const KINDS = [["log", "Daily logs", "#22d3ee"], ["business", "Business", "#a78bfa"], ["guide", "Guides", "#f472b6"], ["other", "Other", "#fbbf24"]];
 function kindOf(title, tags) { const g = String(tags || ""); if (/#log\b/.test(g) || /^\d{4}-\d\d-\d\d$/.test(title)) return "log"; if (/#(business|plan|product|marketing|support|jarvis|pod)\b/.test(g)) return "business"; if (/#guide\b/.test(g)) return "guide"; return "other"; }
 function colorOf(k) { return (KINDS.find(x => x[0] === k) || KINDS[3])[2]; }
@@ -232,6 +242,9 @@ function drawCodex() {
   const {n, e, g} = cxData();
   $("cxN").textContent = n.length + " stars · " + e.length + " lanes";
   if (!n.length) { $("cxGraph").innerHTML = `<div class="empty" style="padding:30px 14px">Codex map arrives from the PC.</div>`; $("cxList").innerHTML = ""; $("cxLegend").innerHTML = ""; return; }
+  const gal = CX.view === "galaxy";
+  $("gxHost").hidden = !gal; $("cxGraph").hidden = gal;
+  document.querySelectorAll("#cxMode button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === CX.view)));
   const W = 360, H = 430, key = n.join("|") + "#" + e.length;
   if (CX.key !== key) { CX.key = key; CX.pos = layout(n.length, e, W, H); if (CX.sel >= n.length) CX.sel = -1; }
   const deg = n.map((_, i) => e.filter(p => p[0] === i || p[1] === i).length), kinds = n.map((t, i) => kindOf(t, g[i]));
@@ -254,6 +267,10 @@ function drawCodex() {
   const nodes = n.map((t, i) => { const [x, y] = CX.pos[i], r = 3.5 + 6 * Math.sqrt(deg[i] / maxDeg), col = colorOf(kinds[i]);
     const L = labelAt[i], lab = L ? `<text x="${L.x.toFixed(1)}" y="${L.y.toFixed(1)}" text-anchor="${L.anchor}" ${i === CX.sel ? 'style="fill:#fff;font-weight:700"' : ""}>${esc(L.txt)}</text>` : "";
     return `<g class="node ${on(i) ? "" : "dim"}" data-i="${i}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r + 12}" fill="transparent"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r * 2.4).toFixed(1)}" fill="${col}" opacity=".14"/><circle class="${i === CX.sel || (CX.sel < 0 && deg[i] === maxDeg) ? "core" : ""}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${col}" style="filter:drop-shadow(0 0 ${(3 + r).toFixed(0)}px ${col})"/>${i === CX.sel ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r + 6).toFixed(1)}" fill="none" stroke="#fff" stroke-opacity=".7" stroke-dasharray="3 4"/>` : ""}${lab}</g>`; }).join("");
+  if (gal) {
+    const gk = key + "|" + g.join("|");
+    if (CX.gkey !== gk) { CX.gkey = gk; GX().setData({nodes: n.map((t, i) => ({id: String(i), label: t, deg: deg[i], color: colorOf(kinds[i]), tags: String(g[i] || "").split(/\s+/).filter(Boolean).map(x => x.replace(/^#/, "").toLowerCase())})), edges: e.map(([a, b]) => [String(a), String(b)])}); requestAnimationFrame(() => GX().resize()); }
+  } else
   $("cxGraph").innerHTML = `<svg viewBox="0 0 ${W} ${H}"><g class="bg">${bg}</g>${lanes}${nodes}</svg>`;
   $("cxLegend").innerHTML = KINDS.map(([k, label, col]) => { const c = kinds.filter(x => x === k).length; return c ? `<span class="chipc"><i style="background:${col};color:${col}"></i>${label} ${c}</span>` : ""; }).join("") + `<span class="chipc">· bigger = more links · tap empty space to reset</span>`;
   // info card
@@ -267,10 +284,278 @@ function drawCodex() {
   const order = n.map((t, i) => i).filter(i => !q || n[i].toLowerCase().includes(q) || String(g[i] || "").toLowerCase().includes(q)).sort((a, b) => (kinds[a] === "log") - (kinds[b] === "log") || deg[b] - deg[a] || n[a].localeCompare(n[b]));
   $("cxList").innerHTML = order.length ? order.map(i => `<div class="star ${i === CX.sel ? "sel" : ""}" data-j="${i}"><i style="background:${colorOf(kinds[i])};color:${colorOf(kinds[i])}"></i><span>${esc(n[i])}</span><small>${deg[i]} ↔</small></div>`).join("") : `<div class="empty">No stars match.</div>`;
 }
-function pick(i) { CX.sel = CX.sel === i ? -1 : i; drawCodex(); send({type: "haptic"}); }
+/* ---------- Galaxy view: 3D spiral of stars you can fly through (shared with the phone app) ---------- */
+function makeGalaxy(canvas, host, opts){
+  // opts: { onPick(node), onOpen(node), motion(): bool, accent(): css color, coreName }
+  const g = canvas.getContext("2d");
+  const H = s => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const rnd = seed => () => ((seed = Math.imul(seed ^ (seed >>> 15), 2246822507) ^ Math.imul(seed ^ (seed >>> 13), 3266489909)) >>> 0) / 4294967296;
+  let W = 0, Hh = 0, dpr = 1;
+  let stars = [], links = [], rings = [], dust = [], hubs = 0, byId = new Map();
+  const cam = { yaw: .6, pitch: .52, dist: 900, tyaw: .6, tpitch: .52, tdist: 900, cx: 0, cy: 0, cz: 0, tx: 0, ty: 0, tz: 0 };
+  let hover = null, sel = null, lastT = 0, idleUntil = 0, dirty = true, alive = true;
+  const RING0 = 120, GAP = 70;
+
+  function resize(){
+    const r = host.getBoundingClientRect(); dpr = Math.min(devicePixelRatio || 1, 2);
+    W = r.width; Hh = r.height; canvas.width = Math.max(1, W * dpr); canvas.height = Math.max(1, Hh * dpr);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); dirty = true;
+  }
+  new ResizeObserver(resize).observe(host);
+
+  /* data: nodes [{id,label,tags:[...],deg,color,words}], edges [[a,b]] */
+  function setData({ nodes, edges }){
+    const keepSel = sel && sel.id;
+    // orbit per constellation (largest first); #log goes to the outer belt; untagged = rogue ring
+    const tagCount = new Map();
+    for (const n of nodes) for (const t of n.tags || []) if (t !== "log") tagCount.set(t, (tagCount.get(t) || 0) + 1);
+    const order = [...tagCount.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(e => e[0]);
+    const maxDeg = Math.max(1, ...nodes.map(n => n.deg || 0));
+    const hubCut = Math.max(3, maxDeg * .55);
+    const ringOf = new Map(); // ringKey -> [nodes]
+    const core = [];
+    for (const n of nodes) {
+      const tags = (n.tags || []).filter(t => t !== "log");
+      if (!n.ghost && (n.deg || 0) >= hubCut) { core.push(n); continue; }
+      let key;
+      if ((n.tags || []).includes("log") && !tags.length) key = "#log";
+      else if (n.ghost) key = "#dark";
+      else if (!tags.length) key = "#rogue";
+      else key = tags.slice().sort((a, b) => order.indexOf(a) - order.indexOf(b))[0];
+      if (!ringOf.has(key)) ringOf.set(key, []); ringOf.get(key).push(n);
+    }
+    const keys = [...ringOf.keys()].sort((a, b) => {
+      const w = k => k === "#log" ? 1e6 : k === "#dark" ? 2e6 : k === "#rogue" ? 5e5 : order.indexOf(k);
+      return w(a) - w(b);
+    });
+    let rr = RING0;
+    rings = keys.map((k, i) => {
+      const n = ringOf.get(k).length;
+      const r = Math.max(rr, n * 46 / (Math.PI * 2)); rr = r + GAP;
+      return { key: k, label: k === "#log" ? "captain's logs" : k === "#dark" ? "dark matter" : k === "#rogue" ? "rogue stars" : "#" + k, r, tilt: (rnd(H(k))() - .5) * .16, n };
+    });
+    const pos = new Map();
+    core.forEach((n, i) => { const a = i / Math.max(1, core.length) * Math.PI * 2 + .4; const r = core.length === 1 ? 0 : 28 + 10 * (i % 2); pos.set(n.id, { x: Math.cos(a) * r, y: (rnd(H(n.id))() - .5) * 14, z: Math.sin(a) * r, ring: -1 }); });
+    rings.forEach((rg, ri) => {
+      const list = ringOf.get(rg.key).slice().sort((a, b) => (a.created || 0) - (b.created || 0) || String(a.id).localeCompare(String(b.id)));
+      const off = rnd(H(rg.key))() * Math.PI * 2;
+      list.forEach((n, i) => {
+        const R = rnd(H(n.id));
+        const a = off + i / list.length * Math.PI * 2 + (R() - .5) * (Math.PI / Math.max(3, list.length));
+        const r = rg.r + (R() - .5) * 18;
+        const y = (R() - .5) * 12 + Math.sin(a) * rg.r * rg.tilt;
+        pos.set(n.id, { x: Math.cos(a) * r, y, z: Math.sin(a) * r, ring: ri, a, r });
+      });
+    });
+    byId = new Map();
+    stars = nodes.map(n => { const p = pos.get(n.id); const s = { ...n, ...p, core: p.ring === -1 }; byId.set(n.id, s); return s; });
+    links = edges.map(([a, b]) => [byId.get(a), byId.get(b)]).filter(e => e[0] && e[1]);
+    hubs = core.length;
+    // decorative spiral dust, sized to the galaxy
+    const outer = rings.length ? rings[rings.length - 1].r + 120 : 360;
+    const R = rnd(7331); dust = [];
+    const N = Math.min(3200, 1400 + nodes.length * 30);
+    for (const rg of rings) {           // a faint dust belt along every orbit
+      const M = Math.round(rg.r * 1.4);
+      for (let i = 0; i < M; i++) { const a = R() * Math.PI * 2, r = rg.r + (R() - .5) * 26; dust.push({ x: Math.cos(a) * r, y: Math.sin(a) * rg.r * rg.tilt + (R() - .5) * 8, z: Math.sin(a) * r, s: .5 + R() * .7, b: .18 + R() * .35, tw: R() * 6.28 }); }
+    }
+    for (let i = 0; i < N; i++) {
+      const arm = i % 3, t = Math.pow(R(), .7);
+      const r = 30 + t * outer;
+      const a = arm * (Math.PI * 2 / 3) + t * 5.2 + (R() - .5) * (0.55 + t * .4);
+      dust.push({ x: Math.cos(a) * r, y: (R() - .5) * (16 + 30 * (1 - t)), z: Math.sin(a) * r, s: R() < .05 ? 1.6 : .5 + R() * .9, b: .25 + R() * .6, tw: R() * 6.28 });
+    }
+    const fit = Math.max(380, outer * 1.35);
+    if (!setData.done) { cam.dist = cam.tdist = fit; setData.done = true; }
+    cam.fit = fit;
+    sel = keepSel ? byId.get(keepSel) || null : null;
+    dirty = true;
+  }
+
+  /* projection */
+  function project(p){
+    const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    const x = p.x - cam.cx, y = p.y - cam.cy, z = p.z - cam.cz;
+    const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
+    const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
+    const d = cam.dist + z2; if (d < 20) return null;
+    const k = Math.min(W, Hh) * .95 / d;
+    return { x: W / 2 + x1 * k, y: Hh / 2 + y2 * k, k, d };
+  }
+
+  function draw(ts){
+    const t = ts / 1000, anim = opts.motion();
+    const acc = opts.accent();
+    g.clearRect(0, 0, W, Hh);
+    // core glow
+    const c0 = project({ x: 0, y: 0, z: 0 });
+    if (c0) {
+      const rr = Math.max(60, 260 * c0.k);
+      const gr = g.createRadialGradient(c0.x, c0.y, 0, c0.x, c0.y, rr);
+      gr.addColorStop(0, "rgba(255,255,255,.22)"); gr.addColorStop(.25, hexA(acc, .16)); gr.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = gr; g.fillRect(0, 0, W, Hh);
+    }
+    // dust
+    for (const d of dust) {
+      const p = project(d); if (!p) continue;
+      const tw = anim ? .7 + .3 * Math.sin(t * 1.3 + d.tw) : 1;
+      g.globalAlpha = Math.min(1, d.b * tw * Math.min(1.4, 900 / p.d));
+      g.fillStyle = "#fff"; const s = Math.max(.6, Math.min(2.2, d.s * p.k * 1.2)); g.fillRect(p.x - s / 2, p.y - s / 2, s, s);
+    }
+    // orbit rings
+    g.lineWidth = 1;
+    for (const rg of rings) {
+      g.beginPath(); let started = false;
+      for (let i = 0; i <= 96; i++) {
+        const a = i / 96 * Math.PI * 2;
+        const p = project({ x: Math.cos(a) * rg.r, y: Math.sin(a) * rg.r * rg.tilt, z: Math.sin(a) * rg.r });
+        if (!p) { started = false; continue; }
+        if (!started) { g.moveTo(p.x, p.y); started = true; } else g.lineTo(p.x, p.y);
+      }
+      const lit = (hover && hover.ring === rings.indexOf(rg)) || (sel && sel.ring === rings.indexOf(rg));
+      g.strokeStyle = lit ? hexA(acc, .55) : "rgba(255,255,255,.09)"; g.globalAlpha = 1; g.stroke();
+    }
+    // links
+    const focus = hover || sel;
+    for (const [a, b] of links) {
+      const p = project(a), q = project(b); if (!p || !q) continue;
+      const on = focus && (a === focus || b === focus);
+      g.globalAlpha = on ? .85 : (focus ? .05 : .16);
+      g.strokeStyle = on ? acc : "#c9c2ff"; g.lineWidth = on ? 1.4 : .8;
+      g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke();
+    }
+    // stars, far to near
+    const vis = [];
+    for (const s of stars) { const p = project(s); if (p) vis.push([s, p]); }
+    vis.sort((A, B) => B[1].d - A[1].d);
+    const nb = focus ? new Set(links.filter(e => e[0] === focus || e[1] === focus).flatMap(e => [e[0], e[1]])) : null;
+    for (const [s, p] of vis) {
+      const base = s.ghost ? 2.2 : (s.core ? 6 : 3.2) + Math.sqrt(s.deg || 0) * 1.3;
+      const r = Math.max(1.4, Math.min(s.core ? 11 : 8, base * p.k * 1.6));
+      const tw = anim ? .85 + .15 * Math.sin(t * 2 + (H(s.id) % 100)) : 1;
+      const dim = focus && !nb.has(s) && s !== focus;
+      g.globalAlpha = dim ? .25 : 1;
+      if (s.ghost) { g.strokeStyle = "rgba(200,190,255,.6)"; g.lineWidth = 1; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.stroke(); s._p = p; s._r = r; continue; }
+      const col = s.color || "#ffffff";
+      const gl = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 4 * tw);
+      gl.addColorStop(0, col); gl.addColorStop(.25, hexA(col, .45)); gl.addColorStop(1, hexA(col, 0));
+      g.fillStyle = gl; g.beginPath(); g.arc(p.x, p.y, r * 4 * tw, 0, 7); g.fill();
+      g.fillStyle = "#fff"; g.beginPath(); g.arc(p.x, p.y, r * .55, 0, 7); g.fill();
+      if (s === sel) { g.strokeStyle = acc; g.lineWidth = 1.5; g.beginPath(); g.arc(p.x, p.y, r * 2.4 + 3 * Math.sin(t * 3), 0, 7); g.stroke(); }
+      s._p = p; s._r = r;
+    }
+    // labels
+    g.textAlign = "center"; g.textBaseline = "top";
+    const placed = [];
+    const capY = c0 ? c0.y + Math.max(34, 70 * c0.k) : 0;
+    if (c0 && !focus) placed.push([c0.x - 90, capY - 4, 180, 36]);
+    const want = vis.filter(([s, p]) => s === hover || s === sel || (nb && nb.has(s)) || s.core || (!focus && p.k > .9) ).sort((A, B) => (B[0] === sel || B[0] === hover) - (A[0] === sel || A[0] === hover) || (B[0].deg || 0) - (A[0].deg || 0));
+    for (const [s, p] of want) {
+      let lab = String(s.label); if (lab.length > 30) lab = lab.slice(0, 29) + "…";
+      const fs = s === sel || s === hover ? 13 : 11;
+      g.font = `${s === sel || s === hover ? 600 : 500} ${fs}px Figtree, system-ui, sans-serif`;
+      const w = g.measureText(lab).width, y = p.y + s._r + 6, box = [p.x - w / 2 - 3, y - 2, w + 6, fs + 4];
+      if (placed.some(b => b[0] < box[0] + box[2] && box[0] < b[0] + b[2] && b[1] < box[1] + box[3] && box[1] < b[1] + b[3])) continue;
+      placed.push(box);
+      g.globalAlpha = s === sel || s === hover ? 1 : .78;
+      g.fillStyle = "rgba(5,4,13,.55)"; g.fillRect(...box);
+      g.fillStyle = s.ghost ? "#a69fd0" : "#ece8ff"; g.fillText(lab, p.x, y);
+    }
+    // core caption like a galaxy name
+    if (c0 && !focus) {
+      g.globalAlpha = .85; g.fillStyle = "#ffffff"; g.font = `600 ${Math.max(12, 15 * Math.min(1.4, c0.k * 1.6))}px Unbounded, Figtree, sans-serif`;
+      g.fillText(opts.coreName || "CODEX", c0.x, capY);
+      g.globalAlpha = .5; g.font = "500 10.5px JetBrains Mono, ui-monospace, monospace";
+      g.fillText(`${stars.filter(s => !s.ghost).length} STARS · ${rings.length} ORBITS`, c0.x, capY + 20);
+    }
+    // hovered ring name
+    const fr = focus && focus.ring >= 0 ? rings[focus.ring] : null;
+    if (fr) { g.globalAlpha = .9; g.fillStyle = acc; g.font = "500 11px JetBrains Mono, ui-monospace, monospace"; g.textAlign = "left"; g.fillText(`ORBIT ${focus.ring + 1} · ${fr.label.toUpperCase()} · ${fr.n}`, 14, 12); }
+    g.globalAlpha = 1;
+    if (!stars.length) { g.fillStyle = "#8f8abd"; g.font = "13px Figtree, system-ui"; g.textAlign = "center"; g.fillText("No stars to chart yet", W / 2, Hh / 2); }
+  }
+  function hexA(c, a){
+    c = String(c).trim();
+    if (c[0] === "#") { let h = c.slice(1); if (h.length === 3) h = h.split("").map(x => x + x).join(""); const n = parseInt(h.slice(0, 6), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; }
+    const m = c.match(/rgba?\(([^)]+)\)/); if (m) { const p = m[1].split(",").map(s => s.trim()); return `rgba(${p[0]},${p[1]},${p[2]},${a})`; }
+    return c;
+  }
+
+  function loop(ts){
+    if (!alive) return; requestAnimationFrame(loop);
+    if (!canvas.offsetParent || !W) return;
+    const dt = Math.min(.05, (ts - lastT) / 1000 || 0); lastT = ts;
+    if (opts.motion() && ts > idleUntil && !drag) cam.tyaw += dt * .06;
+    const e = 1 - Math.pow(.0015, dt);
+    const before = cam.yaw + cam.pitch + cam.dist + cam.cx + cam.cz;
+    cam.yaw += (cam.tyaw - cam.yaw) * e; cam.pitch += (cam.tpitch - cam.pitch) * e; cam.dist += (cam.tdist - cam.dist) * e;
+    cam.cx += (cam.tx - cam.cx) * e; cam.cy += (cam.ty - cam.cy) * e; cam.cz += (cam.tz - cam.cz) * e;
+    const moving = Math.abs(cam.yaw + cam.pitch + cam.dist + cam.cx + cam.cz - before) > 1e-4;
+    if (moving || dirty || opts.motion()) { dirty = false; draw(ts); }
+  }
+  requestAnimationFrame(loop);
+
+  /* input: drag to orbit, wheel/pinch to fly in, tap a star to warp to it */
+  const pts = new Map(); let drag = null, pinch = null;
+  const at = e => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  function hit(x, y){ let best = null, bd = Infinity; for (const s of stars) { if (!s._p) continue; const d = Math.hypot(s._p.x - x, s._p.y - y); if (d < Math.max(10, s._r * 2.2) && d < bd) { bd = d; best = s; } } return best; }
+  canvas.addEventListener("pointerdown", e => {
+    canvas.setPointerCapture(e.pointerId); const p = at(e); pts.set(e.pointerId, p);
+    idleUntil = performance.now() + 6000;
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), dist: cam.tdist }; drag = null; return; }
+    drag = { x: p.x, y: p.y, yaw: cam.tyaw, pitch: cam.tpitch, moved: false };
+  });
+  canvas.addEventListener("pointermove", e => {
+    const p = at(e);
+    if (pts.has(e.pointerId)) pts.set(e.pointerId, p);
+    if (pinch && pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); cam.tdist = clampD(pinch.dist * pinch.d / Math.max(10, d)); return; }
+    if (drag) {
+      const dx = p.x - drag.x, dy = p.y - drag.y; if (Math.hypot(dx, dy) > 4) drag.moved = true;
+      cam.tyaw = drag.yaw - dx * .006; cam.tpitch = Math.max(.05, Math.min(1.45, drag.pitch + dy * .005)); return;
+    }
+    const h = hit(p.x, p.y); if (h !== hover) { hover = h; dirty = true; canvas.style.cursor = h ? "pointer" : "grab"; }
+  });
+  const end = e => {
+    pts.delete(e.pointerId);
+    if (pinch && pts.size < 2) { pinch = null; drag = null; return; }
+    if (drag && !drag.moved) { const p = at(e); const h = hit(p.x, p.y); if (h) warp(h); else if (sel) { sel = null; home(false); opts.onPick(null); } }
+    drag = null; idleUntil = performance.now() + 6000;
+  };
+  canvas.addEventListener("pointerup", end); canvas.addEventListener("pointercancel", e => { pts.delete(e.pointerId); drag = pinch = null; });
+  canvas.addEventListener("pointerleave", () => { if (hover) { hover = null; dirty = true; } });
+  canvas.addEventListener("dblclick", e => { const p = at(e); const h = hit(p.x, p.y); if (h) opts.onOpen(h); });
+  canvas.addEventListener("wheel", e => { e.preventDefault(); idleUntil = performance.now() + 6000; cam.tdist = clampD(cam.tdist * Math.exp(e.deltaY * .0012)); }, { passive: false });
+  const clampD = d => Math.max(140, Math.min((cam.fit || 900) * 2.2, d));
+
+  function warp(s){
+    sel = s; cam.tx = s.x; cam.ty = s.y; cam.tz = s.z;
+    cam.tdist = clampD(Math.min(cam.tdist, 300)); idleUntil = performance.now() + 9000; dirty = true;
+    opts.onPick(s);
+  }
+  function home(resetDist = true){ cam.tx = cam.ty = cam.tz = 0; if (resetDist) cam.tdist = cam.fit || 900; cam.tpitch = .52; sel = null; dirty = true; }
+  function zoom(k){ cam.tdist = clampD(cam.tdist * k); idleUntil = performance.now() + 6000; }
+  return { setData, warp: id => { const s = byId.get(id); if (s) warp(s); }, home, zoom, resize, get selected(){ return sel; }, destroy(){ alive = false; } };
+}
+
+let _gx = null;
+function GX() {
+  if (!_gx) _gx = makeGalaxy($("gxCv"), $("gxHost"), {
+    motion: () => !matchMedia("(prefers-reduced-motion: reduce)").matches,
+    accent: () => "#a78bfa", coreName: "NEBULA CODEX",
+    onPick: s => { CX.sel = s ? +s.id : -1; drawCodex(); send({type: "haptic"}); },
+    onOpen: () => {}
+  });
+  return _gx;
+}
+function pick(i) {
+  if (CX.view === "galaxy") { if (CX.sel === i) { CX.sel = -1; GX().home(); drawCodex(); } else GX().warp(String(i)); send({type: "haptic"}); return; }
+  CX.sel = CX.sel === i ? -1 : i; drawCodex(); send({type: "haptic"});
+}
+$("cxMode").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (!b) return; CX.view = b.dataset.v; try { localStorage.setItem("jw.cxview", CX.view); } catch {} drawCodex(); send({type: "haptic"}); });
+document.querySelectorAll("[data-gz]").forEach(b => b.addEventListener("click", () => { const z = b.dataset.gz; if (z === "fit") { CX.sel = -1; GX().home(); drawCodex(); } else GX().zoom(z === "in" ? .75 : 1.33); }));
 $("cxGraph").addEventListener("click", e => { const g = e.target.closest("g[data-i]"); if (g) pick(+g.dataset.i); else if (CX.sel >= 0) { CX.sel = -1; drawCodex(); } });
 $("cxInfo").addEventListener("click", e => { const b = e.target.closest("button[data-j]"); if (b) pick(+b.dataset.j); });
-$("cxList").addEventListener("click", e => { const r = e.target.closest("[data-j]"); if (!r) return; pick(+r.dataset.j); $("cxGraph").scrollIntoView({behavior: "smooth", block: "start"}); });
+$("cxList").addEventListener("click", e => { const r = e.target.closest("[data-j]"); if (!r) return; pick(+r.dataset.j); (CX.view === "galaxy" ? $("gxHost") : $("cxGraph")).scrollIntoView({behavior: "smooth", block: "start"}); });
 $("cxQ").addEventListener("input", () => { CX.q = $("cxQ").value.trim(); drawCodex(); });
 
 /* The iOS app calls this with the latest data. */
