@@ -159,7 +159,7 @@ svg{display:block;width:100%}
     <div class="lstbig">@LOCKSCREENTALES</div><div id="lstSum" class="note">Waiting for the PC to send the reel queue.</div>
     <div class="lststats" id="lstStats"></div></div>
   <div class="panel"><h2>Review queue <span id="lstRevN"></span></h2><div id="lstRev"><div class="empty">Nothing waiting.</div></div>
-    <div class="legend">Approve and it goes up in its time slot. To watch the videos, open Jarvis HQ in the Claude app (Lock Screen Tales tab).</div></div>
+    <div class="legend">Approve and it goes up in its time slot, or tap Post now to send it to Instagram right away. To watch the videos, open Jarvis HQ in the Claude app (Lock Screen Tales tab).</div></div>
   <div class="panel"><h2>Schedule</h2><div id="lstSch"><div class="empty">Nothing scheduled.</div></div></div>
   <div class="panel"><h2>Posted</h2><div id="lstPost"><div class="empty">Nothing posted yet.</div></div></div>
 </section>
@@ -167,7 +167,7 @@ svg{display:block;width:100%}
 <div class="foot" id="ver">JARVIS WEB · v1</div>
 
 <script>
-const WEB_VERSION = "web-4";
+const WEB_VERSION = "web-5";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const native = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.jarvis;
@@ -596,7 +596,7 @@ $("cxQ").addEventListener("input", () => { CX.q = $("cxQ").value.trim(); drawCod
 /* ---------- Reels (Lock Screen Tales) ---------- */
 function t12(s) { const m = /^(\d{1,2}):(\d{2})$/.exec(String(s || "")); if (!m) return ""; const h = +m[1]; return (h % 12 || 12) + (m[2] === "00" ? "" : ":" + m[2]) + (h < 12 ? "am" : "pm"); }
 function dlab(s) { if (!s) return ""; const d = new Date(s + "T12:00:00Z"); return isNaN(d) ? esc(s) : d.toLocaleDateString("en-US", {weekday: "short", month: "short", day: "numeric", timeZone: "UTC"}); }
-const LSTUI = {open: ""};
+const LSTUI = {open: "", arm: ""};
 function reelCard(r, withButtons) {
   const when = r.d ? dlab(r.d) + (r.tm ? " · " + t12(r.tm) : "") : "No date yet";
   const tag = r.s === "Posted" ? '<span class="tag" style="color:var(--ok)">LIVE</span>' : r.rv === "approved" ? '<span class="tag" style="color:var(--ok)">APPROVED</span>' : r.rv === "changes" ? '<span class="tag" style="color:var(--warn)">CHANGES ASKED</span>' : '<span class="tag" style="color:#ff8a95">NEEDS YOUR OK</span>';
@@ -605,6 +605,9 @@ function reelCard(r, withButtons) {
   if (r.rv === "changes" && r.note) h += '<small>Your note: ' + esc(r.note) + '</small>';
   if (withButtons) {
     h += '<div class="row"><button class="yes" data-lr="' + esc(r.id) + '" data-v="' + (r.rv === "approved" ? "" : "approved") + '">' + (r.rv === "approved" ? "UNDO OK" : "APPROVE") + '</button><button data-lc="' + esc(r.id) + '">CHANGES</button></div>';
+    const busy = r.pq === "queued" || r.pq === "posting";
+    h += '<div class="row"><button class="yes" data-lp="' + esc(r.id) + '"' + (busy ? " disabled" : "") + '>' + (busy ? (r.pq === "posting" ? "POSTING…" : "QUEUED…") : (LSTUI.arm === r.id ? "TAP AGAIN TO POST" : "▶ POST NOW")) + '</button></div>';
+    if (r.pq === "failed") h += '<small style="color:var(--warn)">Last post try failed. Check Jarvis on the PC.</small>';
     if (LSTUI.open === r.id) h += '<input data-ln="' + esc(r.id) + '" placeholder="What should change?" maxlength="300"><div class="row"><button data-ls="' + esc(r.id) + '">SEND NOTE</button></div>';
   }
   return h + '</div>';
@@ -633,6 +636,14 @@ function lstSend(id, review, note) {
   LSTUI.open = ""; renderLst();
 }
 $("lstRev").addEventListener("click", e => {
+  const p = e.target.closest("[data-lp]");
+  if (p) {
+    const id = p.dataset.lp;
+    if (LSTUI.arm !== id) { LSTUI.arm = id; renderLst(); setTimeout(() => { if (LSTUI.arm === id) { LSTUI.arm = ""; renderLst(); } }, 4000); return; }
+    LSTUI.arm = ""; send({type: "ask", text: "LSTPOST " + JSON.stringify({id: id})}); send({type: "haptic"});
+    const L = (D.hq || {}).lst; if (L && Array.isArray(L.r)) { const r = L.r.find(x => x.id === id); if (r) { r.pq = "queued"; r.rv = "approved"; } }
+    renderLst(); return;
+  }
   const a = e.target.closest("[data-lr]"); if (a) { lstSend(a.dataset.lr, a.dataset.v); return; }
   const c = e.target.closest("[data-lc]"); if (c) { LSTUI.open = LSTUI.open === c.dataset.lc ? "" : c.dataset.lc; renderLst(); const i = document.querySelector('[data-ln]'); if (i) i.focus(); return; }
   const s = e.target.closest("[data-ls]"); if (s) { const i = document.querySelector('[data-ln="' + s.dataset.ls + '"]'); const n = i ? i.value.trim() : ""; if (!n) { if (i) i.focus(); return; } lstSend(s.dataset.ls, "changes", n); }
@@ -653,7 +664,7 @@ render();
 send({type: "ready", version: WEB_VERSION});
 if (!native) {
   const now = Date.now();
-  window.jarvisUpdate({age: "PREVIEW", fresh: true, hq: {m: {revenue: 0, sales: 0, products_live: 1, pins_live: 1, pins_scheduled: 4, followers: 0, updated: now - 3600e3}, f: {text: "Sample focus: sideload the new Jarvis app", done: false}, b: {kind: "morning", title: "Sample briefing", summary: "This is sample data so the page can be previewed in a normal browser.", created: now - 7200e3, sections: [{h: "Today's plan", items: ["Pin 2 goes live at noon", "Sideload the new app"]}]}, tasks: [{title: "Sample task for you", owner: "you", status: "todo", due: "Sun"}, {title: "Sample Jarvis task", owner: "jarvis", status: "todo"}], q: [{text: "Sample queued job", status: "queued"}], ap: [{id: "demo1", t: "Sample: launch the Nail Tech tracker at $9.99"}], lst: {f: 0, checked: "2026-12-09", ideas: 2, r: [{id: "roommate-1", t: "The Roommate · Part 1", s: "Posted", d: "2026-12-09", tm: "18:37", rv: "", len: "24s", v: 0, cap: "she moved out a month ago… #fiction"}, {id: "roommate-2", t: "The Roommate · Part 2", s: "Ready", d: "2026-12-10", tm: "11:00", rv: "", len: "25s", cap: "the rent got paid… #fiction"}, {id: "wrong-number", t: "Wrong Number · Part 1", s: "Ready", d: "2026-12-10", tm: "18:00", rv: "approved", len: "55s", cap: "a random number knew… #fiction"}]}, c: {n: ["Headless Business Plan", "Product 1", "Pinterest Plan", "Jarvis HQ", "2026-12-04", "Support Replies"], e: [[0, 1], [0, 2], [0, 3], [3, 4], [1, 5]]}}, lab: {engine: "running", open: true, s: {trend: {n: "Trend rider", eq: 9.6, ret: -4, tr: 12, p: "fast:9,slow:21", h: [], c: [10, 9.9, 10.1, 9.8, 9.6]}, dip: {n: "Dip buyer", eq: 10.3, ret: 3, tr: 6, p: "low:30,high:55", h: [], c: [10, 10.1, 10.2, 10.25, 10.3]}, hold: {n: "Benchmark", eq: 9.9, ret: -1, tr: 0, p: "SPY", h: ["SPY"], c: [10, 9.95, 10, 9.92, 9.9]}}, bt: {dip: {ret: 3.4, maxDrawdown: 16.4}, trend: {ret: -11.6, maxDrawdown: 19}}, note: "Sample note."}});
+  window.jarvisUpdate({age: "PREVIEW", fresh: true, hq: {m: {revenue: 0, sales: 0, products_live: 1, pins_live: 1, pins_scheduled: 4, followers: 0, updated: now - 3600e3}, f: {text: "Sample focus: sideload the new Jarvis app", done: false}, b: {kind: "morning", title: "Sample briefing", summary: "This is sample data so the page can be previewed in a normal browser.", created: now - 7200e3, sections: [{h: "Today's plan", items: ["Pin 2 goes live at noon", "Sideload the new app"]}]}, tasks: [{title: "Sample task for you", owner: "you", status: "todo", due: "Sun"}, {title: "Sample Jarvis task", owner: "jarvis", status: "todo"}], q: [{text: "Sample queued job", status: "queued"}], ap: [{id: "demo1", t: "Sample: launch the Nail Tech tracker at $9.99"}], lst: {f: 0, checked: "2026-12-09", ideas: 2, r: [{id: "roommate-1", t: "The Roommate · Part 1", s: "Posted", d: "2026-12-09", tm: "18:37", rv: "", len: "24s", v: 0, cap: "she moved out a month ago… #fiction"}, {id: "roommate-2", t: "The Roommate · Part 2", s: "Ready", d: "2026-12-10", tm: "11:00", rv: "", len: "25s", cap: "the rent got paid… #fiction"}, {id: "wrong-number", t: "Wrong Number · Part 1", s: "Ready", d: "2026-12-10", tm: "18:00", rv: "approved", len: "55s", cap: "a random number knew… #fiction", pq: "posting"}]}, c: {n: ["Headless Business Plan", "Product 1", "Pinterest Plan", "Jarvis HQ", "2026-12-04", "Support Replies"], e: [[0, 1], [0, 2], [0, 3], [3, 4], [1, 5]]}}, lab: {engine: "running", open: true, s: {trend: {n: "Trend rider", eq: 9.6, ret: -4, tr: 12, p: "fast:9,slow:21", h: [], c: [10, 9.9, 10.1, 9.8, 9.6]}, dip: {n: "Dip buyer", eq: 10.3, ret: 3, tr: 6, p: "low:30,high:55", h: [], c: [10, 10.1, 10.2, 10.25, 10.3]}, hold: {n: "Benchmark", eq: 9.9, ret: -1, tr: 0, p: "SPY", h: ["SPY"], c: [10, 9.95, 10, 9.92, 9.9]}}, bt: {dip: {ret: 3.4, maxDrawdown: 16.4}, trend: {ret: -11.6, maxDrawdown: 19}}, note: "Sample note."}});
 }
 </script>
 </body>
