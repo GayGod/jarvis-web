@@ -16,7 +16,7 @@ body{padding:calc(env(safe-area-inset-top) + 8px) 14px calc(env(safe-area-inset-
 .top h1{font:800 17px var(--disp);letter-spacing:.18em;margin:0;text-shadow:0 0 14px rgba(139,92,246,.8)}
 .chip{font:12px var(--mono);letter-spacing:.12em;padding:4px 8px;border:1px solid var(--line);border-radius:999px;color:var(--mute);white-space:nowrap}
 .chip.live{color:var(--ok);border-color:rgba(52,211,153,.4)}.chip.old{color:var(--pink);border-color:rgba(244,114,182,.45)}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 12px;position:sticky;top:0;z-index:5;padding:6px 0;background:linear-gradient(var(--bg) 70%,transparent)}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:0 0 12px;position:sticky;top:0;z-index:5;padding:6px 0;background:linear-gradient(var(--bg) 70%,transparent)}
 .tabs button{font:600 12px var(--mono);letter-spacing:.14em;color:var(--mute);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 0;position:relative}
 .tabs button[aria-selected=true]{color:#fff;border-color:var(--p);box-shadow:0 0 14px rgba(139,92,246,.45) inset}
 .tabs .dot{position:absolute;top:4px;right:6px;min-width:16px;height:16px;border-radius:8px;background:var(--pink);color:#fff;font-size:10px;line-height:16px;padding:0 4px}
@@ -87,6 +87,29 @@ svg{display:block;width:100%}
 .links{display:flex;flex-wrap:wrap;gap:6px}
 .links button{font:13px Inter,sans-serif;color:var(--ink);background:#140f24;border:1px solid var(--line);border-radius:8px;padding:6px 9px}
 [hidden]{display:none!important}
+
+/* reels (web-4) */
+.tabs button{letter-spacing:.06em;font-size:11px}
+.tabs button[data-t=lst] .dot{top:-5px;right:-5px}
+.tabs button[data-t=lst][aria-selected=true]{color:#fff;border-color:rgba(255,77,94,.7);box-shadow:0 0 14px -4px #ff4d5e}
+.lsthead{border-color:rgba(255,77,94,.35);background:radial-gradient(120% 120% at 0% 0%,rgba(185,28,28,.35),transparent 60%),var(--panel)}
+.lsthead h2{color:#ff8a95}
+.lstbig{font:800 22px var(--disp);letter-spacing:.08em;margin:2px 0 6px;text-shadow:0 0 14px rgba(255,77,94,.6)}
+.lststats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.lststats div{border:1px solid rgba(255,77,94,.25);border-radius:10px;padding:8px;text-align:center}
+.lststats b{display:block;font:600 20px var(--disp)}
+.lststats span{font:11px var(--mono);letter-spacing:.1em;color:var(--mute)}
+.reel{border:1px solid var(--line);border-left:3px solid var(--c,#555);border-radius:10px;padding:10px;margin-top:8px;background:rgba(255,255,255,.02)}
+.reel b{display:block;font-size:15px}
+.reel small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+.reel .cap{font-size:12px;color:#cfc8e8;margin-top:6px}
+.reel .tag{display:inline-block;font:11px var(--mono);letter-spacing:.1em;padding:2px 7px;border-radius:999px;border:1px solid currentColor;margin-top:6px}
+.reel.Posted{--c:var(--ok)}.reel.Scheduled{--c:var(--warn)}.reel.Ready{--c:#ff4d5e}
+.reel .row{display:flex;gap:6px;margin-top:8px}
+.reel button{flex:1;font:600 12px var(--mono);letter-spacing:.1em;padding:10px 0;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.reel button.yes{border-color:rgba(52,211,153,.6);color:var(--ok)}
+.reel input{width:100%;margin-top:8px;padding:9px;border-radius:10px;border:1px solid var(--line);background:#000;color:var(--ink);font:14px Inter,sans-serif}
+.daygrp{font:11px var(--mono);letter-spacing:.14em;color:#ff8a95;margin:12px 0 0}
 </style>
 </head>
 <body>
@@ -96,6 +119,7 @@ svg{display:block;width:100%}
   <button role="tab" data-t="ok">OK<span class="dot" id="okDot" hidden></span></button>
   <button role="tab" data-t="lab">LAB</button>
   <button role="tab" data-t="cx">CODEX</button>
+  <button role="tab" data-t="lst">REELS<span class="dot" id="lstDot" hidden></span></button>
 </nav>
 
 <section data-p="hq">
@@ -130,10 +154,20 @@ svg{display:block;width:100%}
   <div class="panel"><h2>All stars</h2><input id="cxQ" class="cxq" placeholder="Search the codex…" autocomplete="off"><div id="cxList"></div></div>
 </section>
 
+<section data-p="lst" hidden>
+  <div class="panel lsthead"><h2>Lock Screen Tales <span id="lstChk"></span></h2>
+    <div class="lstbig">@LOCKSCREENTALES</div><div id="lstSum" class="note">Waiting for the PC to send the reel queue.</div>
+    <div class="lststats" id="lstStats"></div></div>
+  <div class="panel"><h2>Review queue <span id="lstRevN"></span></h2><div id="lstRev"><div class="empty">Nothing waiting.</div></div>
+    <div class="legend">Approve and it goes up in its time slot. To watch the videos, open Jarvis HQ in the Claude app (Lock Screen Tales tab).</div></div>
+  <div class="panel"><h2>Schedule</h2><div id="lstSch"><div class="empty">Nothing scheduled.</div></div></div>
+  <div class="panel"><h2>Posted</h2><div id="lstPost"><div class="empty">Nothing posted yet.</div></div></div>
+</section>
+
 <div class="foot" id="ver">JARVIS WEB · v1</div>
 
 <script>
-const WEB_VERSION = "web-3";
+const WEB_VERSION = "web-4";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const native = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.jarvis;
@@ -558,13 +592,58 @@ $("cxInfo").addEventListener("click", e => { const b = e.target.closest("button[
 $("cxList").addEventListener("click", e => { const r = e.target.closest("[data-j]"); if (!r) return; pick(+r.dataset.j); (CX.view === "galaxy" ? $("gxHost") : $("cxGraph")).scrollIntoView({behavior: "smooth", block: "start"}); });
 $("cxQ").addEventListener("input", () => { CX.q = $("cxQ").value.trim(); drawCodex(); });
 
+
+/* ---------- Reels (Lock Screen Tales) ---------- */
+function t12(s) { const m = /^(\d{1,2}):(\d{2})$/.exec(String(s || "")); if (!m) return ""; const h = +m[1]; return (h % 12 || 12) + (m[2] === "00" ? "" : ":" + m[2]) + (h < 12 ? "am" : "pm"); }
+function dlab(s) { if (!s) return ""; const d = new Date(s + "T12:00:00Z"); return isNaN(d) ? esc(s) : d.toLocaleDateString("en-US", {weekday: "short", month: "short", day: "numeric", timeZone: "UTC"}); }
+const LSTUI = {open: ""};
+function reelCard(r, withButtons) {
+  const when = r.d ? dlab(r.d) + (r.tm ? " · " + t12(r.tm) : "") : "No date yet";
+  const tag = r.s === "Posted" ? '<span class="tag" style="color:var(--ok)">LIVE</span>' : r.rv === "approved" ? '<span class="tag" style="color:var(--ok)">APPROVED</span>' : r.rv === "changes" ? '<span class="tag" style="color:var(--warn)">CHANGES ASKED</span>' : '<span class="tag" style="color:#ff8a95">NEEDS YOUR OK</span>';
+  let h = '<div class="reel ' + esc(r.s) + '"><b>' + esc(r.t) + '</b><small>' + esc(when) + (r.len ? " · " + esc(r.len) : "") + (r.s === "Posted" && Number.isFinite(r.v) ? " · " + r.v + " views" : "") + '</small>' + tag;
+  if (r.cap) h += '<div class="cap">' + esc(r.cap) + '</div>';
+  if (r.rv === "changes" && r.note) h += '<small>Your note: ' + esc(r.note) + '</small>';
+  if (withButtons) {
+    h += '<div class="row"><button class="yes" data-lr="' + esc(r.id) + '" data-v="' + (r.rv === "approved" ? "" : "approved") + '">' + (r.rv === "approved" ? "UNDO OK" : "APPROVE") + '</button><button data-lc="' + esc(r.id) + '">CHANGES</button></div>';
+    if (LSTUI.open === r.id) h += '<input data-ln="' + esc(r.id) + '" placeholder="What should change?" maxlength="300"><div class="row"><button data-ls="' + esc(r.id) + '">SEND NOTE</button></div>';
+  }
+  return h + '</div>';
+}
+function renderLst() {
+  const L = (D.hq || {}).lst; if (!L) return;
+  const R = Array.isArray(L.r) ? L.r : [];
+  const posted = R.filter(r => r.s === "Posted"), queue = R.filter(r => r.s !== "Posted"), waiting = queue.filter(r => !r.rv);
+  $("lstDot").hidden = !waiting.length;
+  $("lstChk").textContent = L.checked ? "checked " + dlab(L.checked) : "";
+  const nxt = queue.find(r => r.rv === "approved") || queue[0];
+  $("lstSum").textContent = posted.length + " posted · " + queue.length + " in the queue · " + waiting.length + " waiting for your OK" + (nxt ? ". Next: " + nxt.t + (nxt.d ? " (" + dlab(nxt.d) + (nxt.tm ? " " + t12(nxt.tm) : "") + ")" : "") : "");
+  const views = posted.reduce((a, r) => a + (Number.isFinite(r.v) ? r.v : 0), 0);
+  $("lstStats").innerHTML = [["FOLLOWERS", num(L.f)], ["VIEWS", String(views)], ["IDEAS", num(L.ideas)]].map(([k, v]) => "<div><b>" + esc(v) + "</b><span>" + k + "</span></div>").join("");
+  $("lstRevN").textContent = waiting.length ? waiting.length + " waiting" : "all reviewed";
+  $("lstRev").innerHTML = queue.length ? queue.map(r => reelCard(r, true)).join("") : '<div class="empty">Nothing waiting.</div>';
+  const byDay = {}; queue.filter(r => r.d).forEach(r => { (byDay[r.d] = byDay[r.d] || []).push(r); });
+  const days = Object.keys(byDay).sort();
+  $("lstSch").innerHTML = days.length ? days.map(d => '<div class="daygrp">' + esc(dlab(d)).toUpperCase() + '</div>' + byDay[d].map(r => '<small style="display:block;padding:4px 0">' + esc(t12(r.tm) || "--") + " · " + esc(r.t) + (r.rv === "approved" ? " ✓" : "") + '</small>').join("")).join("") : '<div class="empty">Nothing scheduled.</div>';
+  $("lstPost").innerHTML = posted.length ? posted.map(r => reelCard(r, false)).join("") : '<div class="empty">Nothing posted yet.</div>';
+}
+function lstSend(id, review, note) {
+  send({type: "ask", text: "LSTREVIEW " + JSON.stringify({id: id, review: review, note: note || ""})});
+  send({type: "haptic"});
+  const L = (D.hq || {}).lst; if (L && Array.isArray(L.r)) { const r = L.r.find(x => x.id === id); if (r) { r.rv = review; r.note = note || ""; } }
+  LSTUI.open = ""; renderLst();
+}
+$("lstRev").addEventListener("click", e => {
+  const a = e.target.closest("[data-lr]"); if (a) { lstSend(a.dataset.lr, a.dataset.v); return; }
+  const c = e.target.closest("[data-lc]"); if (c) { LSTUI.open = LSTUI.open === c.dataset.lc ? "" : c.dataset.lc; renderLst(); const i = document.querySelector('[data-ln]'); if (i) i.focus(); return; }
+  const s = e.target.closest("[data-ls]"); if (s) { const i = document.querySelector('[data-ln="' + s.dataset.ls + '"]'); const n = i ? i.value.trim() : ""; if (!n) { if (i) i.focus(); return; } lstSend(s.dataset.ls, "changes", n); }
+});
 /* The iOS app calls this with the latest data. */
 window.jarvisUpdate = function (payload) {
   try {
     const p = typeof payload === "string" ? JSON.parse(payload) : payload || {};
     if (p.hq) D.hq = p.hq; if (p.lab) D.lab = p.lab;
     if (p.age) D.age = p.age; D.fresh = !!p.fresh; D.link = !!p.link;
-    render();
+    render(); renderLst();
   } catch (err) { console.log("[jarvis] bad payload", err); }
 };
 
@@ -574,7 +653,7 @@ render();
 send({type: "ready", version: WEB_VERSION});
 if (!native) {
   const now = Date.now();
-  window.jarvisUpdate({age: "PREVIEW", fresh: true, hq: {m: {revenue: 0, sales: 0, products_live: 1, pins_live: 1, pins_scheduled: 4, followers: 0, updated: now - 3600e3}, f: {text: "Sample focus: sideload the new Jarvis app", done: false}, b: {kind: "morning", title: "Sample briefing", summary: "This is sample data so the page can be previewed in a normal browser.", created: now - 7200e3, sections: [{h: "Today's plan", items: ["Pin 2 goes live at noon", "Sideload the new app"]}]}, tasks: [{title: "Sample task for you", owner: "you", status: "todo", due: "Sun"}, {title: "Sample Jarvis task", owner: "jarvis", status: "todo"}], q: [{text: "Sample queued job", status: "queued"}], ap: [{id: "demo1", t: "Sample: launch the Nail Tech tracker at $9.99"}], c: {n: ["Headless Business Plan", "Product 1", "Pinterest Plan", "Jarvis HQ", "2026-12-04", "Support Replies"], e: [[0, 1], [0, 2], [0, 3], [3, 4], [1, 5]]}}, lab: {engine: "running", open: true, s: {trend: {n: "Trend rider", eq: 9.6, ret: -4, tr: 12, p: "fast:9,slow:21", h: [], c: [10, 9.9, 10.1, 9.8, 9.6]}, dip: {n: "Dip buyer", eq: 10.3, ret: 3, tr: 6, p: "low:30,high:55", h: [], c: [10, 10.1, 10.2, 10.25, 10.3]}, hold: {n: "Benchmark", eq: 9.9, ret: -1, tr: 0, p: "SPY", h: ["SPY"], c: [10, 9.95, 10, 9.92, 9.9]}}, bt: {dip: {ret: 3.4, maxDrawdown: 16.4}, trend: {ret: -11.6, maxDrawdown: 19}}, note: "Sample note."}});
+  window.jarvisUpdate({age: "PREVIEW", fresh: true, hq: {m: {revenue: 0, sales: 0, products_live: 1, pins_live: 1, pins_scheduled: 4, followers: 0, updated: now - 3600e3}, f: {text: "Sample focus: sideload the new Jarvis app", done: false}, b: {kind: "morning", title: "Sample briefing", summary: "This is sample data so the page can be previewed in a normal browser.", created: now - 7200e3, sections: [{h: "Today's plan", items: ["Pin 2 goes live at noon", "Sideload the new app"]}]}, tasks: [{title: "Sample task for you", owner: "you", status: "todo", due: "Sun"}, {title: "Sample Jarvis task", owner: "jarvis", status: "todo"}], q: [{text: "Sample queued job", status: "queued"}], ap: [{id: "demo1", t: "Sample: launch the Nail Tech tracker at $9.99"}], lst: {f: 0, checked: "2026-12-09", ideas: 2, r: [{id: "roommate-1", t: "The Roommate · Part 1", s: "Posted", d: "2026-12-09", tm: "18:37", rv: "", len: "24s", v: 0, cap: "she moved out a month ago… #fiction"}, {id: "roommate-2", t: "The Roommate · Part 2", s: "Ready", d: "2026-12-10", tm: "11:00", rv: "", len: "25s", cap: "the rent got paid… #fiction"}, {id: "wrong-number", t: "Wrong Number · Part 1", s: "Ready", d: "2026-12-10", tm: "18:00", rv: "approved", len: "55s", cap: "a random number knew… #fiction"}]}, c: {n: ["Headless Business Plan", "Product 1", "Pinterest Plan", "Jarvis HQ", "2026-12-04", "Support Replies"], e: [[0, 1], [0, 2], [0, 3], [3, 4], [1, 5]]}}, lab: {engine: "running", open: true, s: {trend: {n: "Trend rider", eq: 9.6, ret: -4, tr: 12, p: "fast:9,slow:21", h: [], c: [10, 9.9, 10.1, 9.8, 9.6]}, dip: {n: "Dip buyer", eq: 10.3, ret: 3, tr: 6, p: "low:30,high:55", h: [], c: [10, 10.1, 10.2, 10.25, 10.3]}, hold: {n: "Benchmark", eq: 9.9, ret: -1, tr: 0, p: "SPY", h: ["SPY"], c: [10, 9.95, 10, 9.92, 9.9]}}, bt: {dip: {ret: 3.4, maxDrawdown: 16.4}, trend: {ret: -11.6, maxDrawdown: 19}}, note: "Sample note."}});
 }
 </script>
 </body>
